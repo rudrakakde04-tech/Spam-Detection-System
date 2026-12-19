@@ -1,0 +1,31 @@
+{
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
+  "auth": {
+    "providers": {
+      "emailPassword": true
+    }
+  },
+  "hosting": {
+    "public": "public",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "redirects": [
+      {
+        "source": "/admin-dashboard.jsp",
+        "destination": "/admin-dashboard.html",
+        "type": 301
+      },
+      {
+        "source": "/logout.jsp",
+        "destination": "/login.html",
+        "type": 302
+      }
+    ]
+  }
+}

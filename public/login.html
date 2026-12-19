@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | Spam Detection System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        select option {
+            background-color: #0f172a !important;
+            color: white;
+        }
+    </style>
+</head>
+
+<body class="tech-hero-bg">
+    <div id="page-loader">
+        <div class="spinner"></div>
+        <div class="loader-text">Connecting....</div>
+    </div>
+
+    <div class="bg-blobs">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+    </div>
+
+    <header class="nav-container">
+        <div class="text-2xl font-bold">🛡️ <span class="text-blue-400">Spam Detection System</span></div>
+        <a href="index.html" class="text-gray-400 hover:text-white transition">← Home</a>
+    </header>
+
+    <main class="content-wrapper">
+        <div id="login-card" class="glass-card p-10 w-full max-w-md">
+            <div class="flex justify-center mb-6">
+                <div class="w-24 h-24 rounded-full bg-gradient-to-tr from-green-400 to-blue-500 flex items-center justify-center p-1 shadow-lg shadow-blue-500/20">
+                    <img src="images/user.png" alt="Profile" class="w-full h-full object-contain rounded-full">
+                </div>
+            </div>
+            <h2 class="text-3xl font-bold text-center mb-6">Login</h2>
+
+            <div id="status-banner" class="hidden mb-6 p-3 rounded-xl text-sm text-center border"></div>
+
+            <form id="login-form" class="space-y-6">
+                <div class="mb-4 relative">
+                    <label class="block text-xs uppercase tracking-widest text-gray-400 mb-2">Access Level</label>
+                    <select id="role" name="role" required
+                        class="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-white outline-none focus:border-blue-500 transition appearance-none cursor-pointer">
+                        <option value="" disabled selected class="bg-slate-900 text-gray-400">Identify your role...</option>
+                        <option value="user" class="bg-slate-900 text-white">General User</option>
+                        <option value="admin" class="bg-slate-900 text-white">System Administrator</option>
+                    </select>
+                    <div class="absolute right-4 bottom-4 pointer-events-none text-gray-500">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                        </svg>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs uppercase tracking-widest text-gray-400 mb-2">Email Address</label>
+                    <input id="email" type="email" name="email" required placeholder="name@company.com"
+                        class="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 outline-none focus:border-blue-500 transition">
+                </div>
+
+                <div>
+                    <div class="flex justify-between mb-2">
+                        <label class="text-xs uppercase tracking-widest text-gray-400">Password</label>
+                        <a href="forgot-password.html" class="text-xs text-blue-400 hover:underline">Forgot?</a>
+                    </div>
+                    <input id="password" type="password" name="password" required placeholder="••••••••"
+                        class="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 outline-none focus:border-blue-500 transition">
+                </div>
+
+                <button type="submit" id="submit-btn"
+                    class="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white font-bold py-4 rounded-xl transition shadow-lg shadow-blue-500/30">
+                    Authenticate &amp; Enter
+                </button>
+            </form>
+
+            <p class="text-center mt-8 text-gray-500 text-sm">
+                Don't have an account? <a href="register.html" class="text-blue-400 font-bold">Create Account</a>
+            </p>
+        </div>
+
+        <div id="denied-card" class="hidden glass-card p-10 text-center border border-red-500/30 max-w-md w-full">
+            <div class="text-6xl mb-6">🚫</div>
+            <h2 class="text-3xl font-black text-red-500 mb-4">Access Denied</h2>
+            <p id="denied-msg" class="text-gray-400 mb-8"></p>
+            <button type="button" id="retry-btn"
+                class="inline-block bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-10 rounded-xl transition shadow-lg shadow-blue-900/20">Try Again</button>
+        </div>
+    </main>
+
+    <footer class="w-full py-10 border-t border-white/5 bg-black/20 text-center">
+        <p class="text-gray-500 text-sm">&copy; 2026 Spam Detection System | Rudra Kakde</p>
+    </footer>
+
+    <script type="module">
+        import { signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+        import { doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+        import { auth, db, escapeHtml, showPageLoader, hidePageLoader } from "./js/firebase-config.js";
+
+        const statusBanner = document.getElementById("status-banner");
+        const params = new URLSearchParams(window.location.search);
+
+        function showBanner(msg, isError = false) {
+            statusBanner.textContent = msg;
+            statusBanner.className = isError
+                ? "mb-6 p-3 rounded-xl text-sm text-center border bg-red-500/10 border-red-500/30 text-red-300"
+                : "mb-6 p-3 rounded-xl text-sm text-center border bg-green-500/10 border-green-500/30 text-green-300";
+            statusBanner.classList.remove("hidden");
+        }
+
+        if (params.get("status") === "loggedout") {
+            showBanner("You have been securely logged out.");
+        } else if (params.get("msg") === "emailsent") {
+            showBanner("If an account exists for that email, a password reset link has been sent. Check your inbox.");
+        } else if (params.get("msg") === "registered") {
+            showBanner("Account created successfully. Please log in.");
+        } else if (params.get("error") === "auth_required") {
+            showBanner("Please log in to access that page.", true);
+        }
+
+        document.getElementById("retry-btn").addEventListener("click", () => {
+            document.getElementById("denied-card").classList.add("hidden");
+            document.getElementById("login-card").classList.remove("hidden");
+        });
+
+        document.getElementById("login-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const selectedRole = document.getElementById("role").value;
+            const email = document.getElementById("email").value.trim();
+            const password = document.getElementById("password").value;
+
+            showPageLoader("Authenticating...");
+            try {
+                const cred = await signInWithEmailAndPassword(auth, email, password);
+                const userRef = doc(db, "users", cred.user.uid);
+                let userSnap = await getDoc(userRef);
+
+                let actualRole = "user";
+                if (userSnap.exists()) {
+                    actualRole = userSnap.data().role || "user";
+                } else {
+                    await setDoc(userRef, {
+                        username: cred.user.displayName || email.split("@")[0],
+                        email: cred.user.email,
+                        role: "user",
+                        createdAt: serverTimestamp()
+                    });
+                }
+
+                if (selectedRole === "admin" && actualRole !== "admin") {
+                    await signOut(auth);
+                    hidePageLoader(0);
+                    document.getElementById("login-card").classList.add("hidden");
+                    document.getElementById("denied-msg").innerHTML =
+                        `Your account does not have <b>${escapeHtml(selectedRole)}</b> privileges.`;
+                    document.getElementById("denied-card").classList.remove("hidden");
+                    return;
+                }
+
+                if (selectedRole === "admin") {
+                    window.location.href = "admin-dashboard.html";
+                } else {
+                    window.location.href = "dashboard.html";
+                }
+            } catch (err) {
+                hidePageLoader(0);
+                document.getElementById("login-card").classList.add("hidden");
+                document.getElementById("denied-msg").innerHTML =
+                    `The credentials provided do not match our records for the <b>${escapeHtml(selectedRole)}</b> access level.`;
+                document.getElementById("denied-card").classList.remove("hidden");
+            }
+        });
+
+        window.addEventListener("load", () => hidePageLoader(300));
+    </script>
+</body>
+
+</html>

@@ -1,7 +1,10 @@
-/target/
-.metadata/
-.settings/
-.classpath
-.project
-*.class
-*.jar
+.firebase/
+.planning/
+firebase-debug.log*
+firestore-debug.log*
+node_modules/
+target/
+tools/
+*.zip
+.DS_Store
+Thumbs.db

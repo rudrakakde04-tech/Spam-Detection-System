@@ -1,0 +1,280 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // This security rules file assumes the following data structures:
+    //
+    // Collection: users
+    // Document ID: {userId} (matches Firebase Auth UID)
+    // Fields:
+    //   - username: string (required, 1..100 chars) - display username
+    //   - email: string (required, immutable, 3..150 chars, valid email, matches auth token email on create)
+    //   - role: string (required, 'user' | 'admin', immutable for non-admins, must be 'user' on create)
+    //   - createdAt: timestamp (required, immutable)
+    //
+    // Collection: spam_keywords
+    // Document ID: {keywordId}
+    // Fields:
+    //   - word: string (required, 1..255 chars) - spam keyword or phrase
+    //   - createdAt: timestamp (optional, immutable if set)
+    //   - createdBy: string (optional, immutable if set, 1..150 chars)
+    //
+    // Collection: ml_training_data
+    // Document ID: {docId}
+    // Fields:
+    //   - text_content: string (required, 1..10000 chars) - message text for ML training
+    //   - category: string (required, 'spam' | 'ham')
+    //   - createdAt: timestamp (optional, immutable if set)
+    //   - createdBy: string (optional, immutable if set, 1..150 chars)
+    //
+    // Collection: audit_logs
+    // Document ID: {logId}
+    // Fields:
+    //   - userId: string (required, immutable, 1..128 chars, matches request.auth.uid on create)
+    //   - userEmail: string (optional, immutable, 3..150 chars, valid email)
+    //   - text_content: string (required, immutable, 1..10000 chars)
+    //   - score: int (required, immutable, 0..1000)
+    //   - result: string (required, immutable, 'SPAM DETECTED' | 'SUSPICIOUS' | 'SAFE CONTENT')
+    //   - scan_date: timestamp (required, immutable)
+    //
+    // Collection: reported_messages
+    // Document ID: {reportId}
+    // Fields:
+    //   - text_content: string (required, immutable, 1..10000 chars)
+    //   - reported_as: string (required, immutable, 'spam' | 'ham')
+    //   - status: string (required, 'pending' | 'approved' | 'rejected'; must be 'pending' on create, 'approved' | 'rejected' on admin update)
+    //   - reportedBy: string (required, immutable, 1..128 chars, matches request.auth.uid on create)
+    //   - createdAt: timestamp (required, immutable)
+    //   - reviewedAt: timestamp (optional, disallowed on create)
+    //   - reviewedBy: string (optional, disallowed on create, 1..150 chars)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the user is authenticated
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Check if the user has the 'admin' role in their existing user profile
+    function isAdmin() {
+      return isSignedIn() &&
+             exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    // Check if the authenticated user owns the document by document ID
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Validate required fields exist
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    // Validate that the document contains only the allowed fields
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    // Validate string length bounds
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    // Validate optional string (if present, must be string within length bounds)
+    function isValidOptionalString(data, field, minLen, maxLen) {
+      return !(field in data) || isValidString(data[field], minLen, maxLen);
+    }
+
+    // Validate optional timestamp (if present, must be timestamp)
+    function isValidOptionalTimestamp(data, field) {
+      return !(field in data) || data[field] is timestamp;
+    }
+
+    // Validate email format
+    function isValidEmail(email) {
+      return email is string &&
+             email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    // Validate that specified fields have not changed on update
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // Ensure an optional audit field, if previously set, is neither modified nor deleted
+    function isOptionalFieldPreservedIfSet(field) {
+      return !(field in resource.data) ||
+             (field in request.resource.data && request.resource.data[field] == resource.data[field]);
+    }
+
+    // ===============================================================
+    // Domain Validators (Called in BOTH create and update rules)
+    // ===============================================================
+
+    function isValidUser(data) {
+      return hasOnlyAllowedFields(data, ['username', 'email', 'role', 'createdAt']) &&
+             hasRequiredFields(data, ['username', 'email', 'role', 'createdAt']) &&
+             isValidString(data.username, 1, 100) &&
+             isValidString(data.email, 3, 150) &&
+             isValidEmail(data.email) &&
+             data.role is string &&
+             data.role in ['user', 'admin'] &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidSpamKeyword(data) {
+      return hasOnlyAllowedFields(data, ['word', 'createdAt', 'createdBy']) &&
+             hasRequiredFields(data, ['word']) &&
+             isValidString(data.word, 1, 255) &&
+             isValidOptionalTimestamp(data, 'createdAt') &&
+             isValidOptionalString(data, 'createdBy', 1, 150);
+    }
+
+    function isValidTrainingData(data) {
+      return hasOnlyAllowedFields(data, ['text_content', 'category', 'createdAt', 'createdBy']) &&
+             hasRequiredFields(data, ['text_content', 'category']) &&
+             isValidString(data.text_content, 1, 10000) &&
+             data.category is string &&
+             data.category in ['spam', 'ham'] &&
+             isValidOptionalTimestamp(data, 'createdAt') &&
+             isValidOptionalString(data, 'createdBy', 1, 150);
+    }
+
+    function isValidAuditLog(data) {
+      return hasOnlyAllowedFields(data, ['userId', 'userEmail', 'text_content', 'score', 'result', 'scan_date']) &&
+             hasRequiredFields(data, ['userId', 'text_content', 'score', 'result', 'scan_date']) &&
+             isValidString(data.userId, 1, 128) &&
+             (!('userEmail' in data) || (isValidString(data.userEmail, 3, 150) && isValidEmail(data.userEmail))) &&
+             isValidString(data.text_content, 1, 10000) &&
+             data.score is int &&
+             data.score >= 0 &&
+             data.score <= 1000 &&
+             data.result is string &&
+             data.result in ['SPAM DETECTED', 'SUSPICIOUS', 'SAFE CONTENT'] &&
+             data.scan_date is timestamp;
+    }
+
+    function isValidReportedMessage(data) {
+      return hasOnlyAllowedFields(data, ['text_content', 'reported_as', 'status', 'reportedBy', 'createdAt', 'reviewedAt', 'reviewedBy']) &&
+             hasRequiredFields(data, ['text_content', 'reported_as', 'status', 'reportedBy', 'createdAt']) &&
+             isValidString(data.text_content, 1, 10000) &&
+             data.reported_as is string &&
+             data.reported_as in ['spam', 'ham'] &&
+             data.status is string &&
+             data.status in ['pending', 'approved', 'rejected'] &&
+             isValidString(data.reportedBy, 1, 128) &&
+             data.createdAt is timestamp &&
+             isValidOptionalTimestamp(data, 'reviewedAt') &&
+             isValidOptionalString(data, 'reviewedBy', 1, 150);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // 1. User profiles (contains PII - strictly owner or admin read)
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+
+      allow create: if isOwner(userId) &&
+                       isValidUser(request.resource.data) &&
+                       request.resource.data.role == 'user' &&
+                       'email' in request.auth.token &&
+                       request.auth.token.email is string &&
+                       request.resource.data.email == request.auth.token.email;
+
+      allow update: if isSignedIn() &&
+                       isValidUser(request.resource.data) &&
+                       areImmutableFieldsUnchanged(['email', 'createdAt']) &&
+                       (
+                         (isAdmin() &&
+                          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['username', 'role'])) ||
+                         (isOwner(userId) &&
+                          areImmutableFieldsUnchanged(['role']) &&
+                          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['username']))
+                       );
+
+      allow delete: if false;
+    }
+
+    // 2. Spam detection keywords (authenticated read, admin-only write)
+    match /spam_keywords/{keywordId} {
+      allow read: if isSignedIn();
+
+      allow create: if isAdmin() &&
+                       isValidSpamKeyword(request.resource.data);
+
+      allow update: if isAdmin() &&
+                       isValidSpamKeyword(request.resource.data) &&
+                       isOptionalFieldPreservedIfSet('createdAt') &&
+                       isOptionalFieldPreservedIfSet('createdBy');
+
+      allow delete: if isAdmin();
+    }
+
+    // 3. ML training dataset (authenticated read, admin-only write)
+    match /ml_training_data/{docId} {
+      allow read: if isSignedIn();
+
+      allow create: if isAdmin() &&
+                       isValidTrainingData(request.resource.data);
+
+      allow update: if isAdmin() &&
+                       isValidTrainingData(request.resource.data) &&
+                       isOptionalFieldPreservedIfSet('createdAt') &&
+                       isOptionalFieldPreservedIfSet('createdBy');
+
+      allow delete: if isAdmin();
+    }
+
+    // 4. Immutable scan audit logs (owner or admin read, owner create, no update/delete)
+    match /audit_logs/{logId} {
+      allow read: if isAdmin() ||
+                     (isSignedIn() && resource.data.userId == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidAuditLog(request.resource.data) &&
+                       request.resource.data.userId == request.auth.uid;
+
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // 5. User-reported messages (owner or admin read, owner create pending, admin review/delete)
+    match /reported_messages/{reportId} {
+      allow read: if isAdmin() ||
+                     (isSignedIn() && resource.data.reportedBy == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidReportedMessage(request.resource.data) &&
+                       request.resource.data.reportedBy == request.auth.uid &&
+                       request.resource.data.status == 'pending' &&
+                       !('reviewedAt' in request.resource.data) &&
+                       !('reviewedBy' in request.resource.data);
+
+      allow update: if isAdmin() &&
+                       isValidReportedMessage(request.resource.data) &&
+                       resource.data.status == 'pending' &&
+                       request.resource.data.status in ['approved', 'rejected'] &&
+                       areImmutableFieldsUnchanged(['text_content', 'reported_as', 'reportedBy', 'createdAt']);
+
+      allow delete: if isAdmin();
+    }
+
+    // 6. Default deny rule for all other paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

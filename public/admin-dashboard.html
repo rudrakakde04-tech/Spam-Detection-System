@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Intelligence Panel | Spam Detection System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        select option {
+            background-color: #0f172a;
+            color: white;
+        }
+    </style>
+</head>
+
+<body class="tech-hero-bg text-white min-h-screen">
+    <div id="page-loader">
+        <div class="spinner"></div>
+        <div class="loader-text">Loading Admin Intelligence...</div>
+    </div>
+    <div class="bg-blobs">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+    </div>
+
+    <header class="nav-container">
+        <div class="flex items-center gap-2">
+            <div class="text-xl md:text-2xl font-bold">🛡️ <span class="text-blue-400">Spam Detection System</span></div>
+        </div>
+        <div class="flex items-center gap-6">
+            <span id="admin-badge" class="hidden md:inline text-xs uppercase tracking-widest text-blue-300 font-bold"></span>
+            <button type="button" id="logout-btn" class="text-gray-400 hover:text-white transition text-sm font-medium">Secure Logout</button>
+        </div>
+    </header>
+
+    <main class="content-wrapper pt-12 pb-12 flex flex-col items-center">
+        <!-- Tab Navigation -->
+        <div class="w-full max-w-6xl px-6 mb-8 flex flex-wrap justify-center gap-3">
+            <button data-tab="tab-engine" id="btn-engine"
+                class="tab-btn active bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white px-6 py-3 rounded-full font-bold shadow-lg shadow-blue-500/30 transition text-sm">
+                Detection Engine
+            </button>
+            <button data-tab="tab-users" id="btn-users"
+                class="tab-btn bg-white/10 hover:bg-white/20 text-gray-300 px-6 py-3 rounded-full font-bold transition text-sm">
+                User Management
+            </button>
+            <button data-tab="tab-analysis" id="btn-analysis"
+                class="tab-btn bg-white/10 hover:bg-white/20 text-gray-300 px-6 py-3 rounded-full font-bold transition text-sm">
+                Spam Analysis Workspace
+            </button>
+            <button data-tab="tab-training" id="btn-training"
+                class="tab-btn bg-white/10 hover:bg-white/20 text-gray-300 px-6 py-3 rounded-full font-bold transition text-sm">
+                ML Training
+            </button>
+            <button data-tab="tab-analytics" id="btn-analytics"
+                class="tab-btn bg-white/10 hover:bg-white/20 text-gray-300 px-6 py-3 rounded-full font-bold transition text-sm">
+                Analytics
+            </button>
+            <button data-tab="tab-queue" id="btn-queue"
+                class="tab-btn bg-white/10 hover:bg-white/20 text-gray-300 px-6 py-3 rounded-full font-bold transition text-sm">
+                Review Queue
+            </button>
+        </div>
+
+        <div id="admin-status-banner" class="hidden w-full max-w-6xl px-6 mb-6" role="alert">
+            <div id="admin-status-banner-inner" class="p-4 rounded-xl text-sm border flex items-center justify-between gap-4">
+                <span id="admin-status-banner-text"></span>
+                <button type="button" id="admin-status-dismiss" class="text-xs font-bold opacity-80 hover:opacity-100">Dismiss</button>
+            </div>
+        </div>
+
+        <!-- Tab 1: Detection Engine -->
+        <div id="tab-engine" class="grid grid-cols-1 lg:grid-cols-3 gap-8 w-full max-w-6xl px-6">
+            <div class="glass-card p-8 border border-white/10">
+                <h2 class="text-xl font-bold mb-2 text-blue-400">Update Intelligence</h2>
+                <p class="text-gray-500 text-sm mb-6">Add new keywords to the hybrid ML detection engine.</p>
+
+                <form id="add-keyword-form" class="space-y-4">
+                    <div>
+                        <label class="block text-xs uppercase tracking-widest text-gray-400 mb-2">Target Keyword</label>
+                        <input type="text" id="new-word-input" required maxlength="255" placeholder="e.g. 'jackpot'"
+                            class="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 outline-none focus:border-blue-500 transition">
+                    </div>
+                    <button type="submit"
+                        class="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white font-bold py-3 rounded-xl transition shadow-lg shadow-blue-500/30">
+                        Sync to Engine
+                    </button>
+                    <p id="keyword-status" class="text-xs mt-2 hidden" role="status"></p>
+                </form>
+
+                <div class="mt-6 pt-6 border-t border-white/10">
+                    <button type="button" id="seed-defaults-btn"
+                        class="w-full bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 text-xs font-bold py-2.5 rounded-xl transition">
+                        Seed Default Keywords &amp; ML Samples
+                    </button>
+                    <p id="seed-status" class="text-xs text-green-400 mt-2 hidden text-center"></p>
+                </div>
+            </div>
+
+            <div class="lg:col-span-2 space-y-8">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div class="glass-card p-6 border border-green-500/20">
+                        <div class="text-gray-400 text-xs uppercase tracking-tighter">Engine Status</div>
+                        <div class="text-2xl font-bold text-green-400">ACTIVE</div>
+                    </div>
+                    <div class="glass-card p-6 border border-blue-500/20">
+                        <div class="text-gray-400 text-xs uppercase tracking-tighter">Total Keywords</div>
+                        <div id="stat-keywords" class="text-2xl font-bold text-blue-400">0</div>
+                    </div>
+                    <div class="glass-card p-6 border border-purple-500/20">
+                        <div class="text-gray-400 text-xs uppercase tracking-tighter">Total Users</div>
+                        <div id="stat-users" class="text-2xl font-bold text-purple-400">0</div>
+                    </div>
+                </div>
+
+                <div class="glass-card p-8 border border-white/10">
+                    <h3 class="text-lg font-bold mb-4">Current Blocklist</h3>
+                    <div id="blocklist-container" class="flex flex-wrap gap-2">
+                        <span class="text-gray-500 text-sm italic">Loading blocklist...</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 2: User Management -->
+        <div id="tab-users" class="hidden w-full max-w-6xl px-6">
+            <div class="glass-card p-8 border border-white/10 w-full">
+                <h2 class="text-xl font-bold mb-6 text-blue-400">Registered Users</h2>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-white/10 text-gray-400 text-sm uppercase tracking-wider">
+                                <th class="py-3 px-4">Username</th>
+                                <th class="py-3 px-4">Email</th>
+                                <th class="py-3 px-4">Role</th>
+                                <th class="py-3 px-4 text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="users-tbody" class="text-gray-300">
+                            <tr><td colspan="4" class="py-6 text-center text-gray-500 italic">Loading users...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 3: Spam Analysis Workspace -->
+        <div id="tab-analysis" class="hidden w-full max-w-6xl px-6">
+            <div id="admin-scan-workspace" class="glass-card p-8 w-full max-w-3xl mx-auto border border-white/10">
+                <div class="flex justify-center mb-6">
+                    <div class="w-24 h-24 rounded-full bg-gradient-to-tr from-green-400 to-blue-500 flex items-center justify-center p-1 shadow-lg shadow-blue-500/20">
+                        <img src="images/analysis.png" alt="Analysis" class="w-full h-full object-contain rounded-full">
+                    </div>
+                </div>
+                <h2 class="text-2xl font-bold mb-6 text-center text-blue-400">Spam Analysis Workspace</h2>
+                <form id="admin-scan-form">
+                    <textarea id="admin-scan-content" required maxlength="10000"
+                        class="w-full h-64 bg-black/40 border border-white/10 rounded-xl p-4 text-white outline-none focus:border-blue-500 transition"
+                        placeholder="Enter message text..."></textarea>
+                    <p id="admin-scan-error" class="hidden text-red-400 text-sm mt-3 font-bold" role="alert"></p>
+                    <button type="submit"
+                        class="mt-6 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 px-10 py-4 rounded-xl text-white font-bold w-full transition shadow-lg shadow-blue-500/30">
+                        Run Scan
+                    </button>
+                </form>
+            </div>
+            <div id="admin-scan-result" class="hidden w-full"></div>
+        </div>
+
+        <!-- Tab 4: ML Training -->
+        <div id="tab-training" class="hidden w-full max-w-6xl px-6">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div class="glass-card p-8 border border-white/10">
+                    <h2 class="text-xl font-bold mb-4 text-purple-400">Add Training Data</h2>
+                    <form id="add-training-form" class="space-y-4">
+                        <div>
+                            <label class="block text-xs uppercase tracking-widest text-gray-400 mb-2">Message Content</label>
+                            <textarea id="training-content" required maxlength="10000"
+                                class="w-full h-32 bg-black/40 border border-white/10 rounded-xl p-4 text-white outline-none focus:border-purple-500 transition"
+                                placeholder="Enter sentence..."></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-xs uppercase tracking-widest text-gray-400 mb-2">Category</label>
+                            <select id="training-category"
+                                class="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 outline-none focus:border-purple-500 transition text-white">
+                                <option value="spam">SPAM</option>
+                                <option value="ham">HAM (Safe)</option>
+                            </select>
+                        </div>
+                        <button type="submit"
+                            class="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white font-bold py-3 rounded-xl transition shadow-lg shadow-blue-500/30">
+                            Add to Database
+                        </button>
+                    </form>
+                    <p id="training-add-msg" class="hidden text-green-400 text-sm mt-3 font-bold"></p>
+                </div>
+
+                <div class="glass-card p-8 border border-white/10 flex flex-col justify-center items-center text-center">
+                    <h2 class="text-xl font-bold mb-2 text-blue-400">Retrain ML Brain</h2>
+                    <p class="text-gray-400 text-sm mb-6">After adding new data, retrain the ML model so it learns the latest patterns.</p>
+                    <button type="button" id="retrain-btn"
+                        class="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 px-10 py-4 rounded-xl text-white font-bold transition shadow-lg shadow-blue-500/30">
+                        Retrain Model Now
+                    </button>
+                    <p id="retrain-status" class="hidden text-green-400 text-sm mt-4 font-bold"></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 5: Analytics -->
+        <div id="tab-analytics" class="hidden w-full max-w-6xl px-6">
+            <div class="glass-card p-8 border border-white/10">
+                <h2 class="text-2xl font-bold mb-6 text-blue-400">System Analytics &amp; Audit Logs</h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                    <div class="bg-black/30 p-6 rounded-xl border border-white/10 text-center">
+                        <div class="text-gray-400 text-sm uppercase tracking-wider mb-2">Total Scans</div>
+                        <div id="stat-total-scans" class="text-4xl font-bold text-blue-400">0</div>
+                    </div>
+                    <div class="bg-black/30 p-6 rounded-xl border border-white/10 text-center">
+                        <div class="text-gray-400 text-sm uppercase tracking-wider mb-2">Spam / Suspicious</div>
+                        <div id="stat-spam-scans" class="text-4xl font-bold text-red-400">0</div>
+                    </div>
+                    <div class="bg-black/30 p-6 rounded-xl border border-white/10 text-center">
+                        <div class="text-gray-400 text-sm uppercase tracking-wider mb-2">Safe Content</div>
+                        <div id="stat-safe-scans" class="text-4xl font-bold text-green-400">0</div>
+                    </div>
+                </div>
+
+                <div class="w-full h-80 bg-black/40 rounded-xl p-4 border border-white/10 flex justify-center items-center">
+                    <canvas id="scanChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 6: Review Queue -->
+        <div id="tab-queue" class="hidden w-full max-w-6xl px-6">
+            <div class="glass-card p-8 border border-white/10">
+                <div class="flex flex-col md:flex-row justify-between md:items-center gap-2 mb-6">
+                    <h2 class="text-2xl font-bold text-yellow-400">User Feedback Queue</h2>
+                    <p class="text-sm text-gray-400">Approve reports to inject them into ML Training data.</p>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-white/10 text-gray-400 text-sm uppercase tracking-wider">
+                                <th class="py-4 px-6">ID</th>
+                                <th class="py-4 px-6">Reported Text</th>
+                                <th class="py-4 px-6">User Claims It Is</th>
+                                <th class="py-4 px-6 text-center">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="queue-tbody">
+                            <tr><td colspan="4" class="text-center py-8 text-gray-500 italic">Loading reports...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="w-full py-10 border-t border-white/5 bg-black/20 text-center">
+        <p class="text-gray-500 text-sm">&copy; 2026 Spam Detection System | Rudra Kakde</p>
+    </footer>
+
+    <script type="module">
+        import {
+            collection,
+            doc,
+            getDocs,
+            addDoc,
+            setDoc,
+            updateDoc,
+            deleteDoc,
+            writeBatch,
+            query,
+            where,
+            serverTimestamp
+        } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+        import {
+            db,
+            requireAuth,
+            logoutUser,
+            escapeHtml,
+            showPageLoader,
+            hidePageLoader
+        } from "./js/firebase-config.js";
+        import {
+            DEFAULT_KEYWORDS,
+            DEFAULT_TRAINING_DATA,
+            loadAndTrainModel,
+            runSpamScan
+        } from "./js/spam-engine.js";
+        import { renderScanResult } from "./js/scan-ui.js";
+
+        let currentUser = null;
+        let scanChart = null;
+        const existingWords = new Set();
+        const reportsById = new Map();
+
+        function showAdminBanner(message, isError = true) {
+            const banner = document.getElementById("admin-status-banner");
+            const inner = document.getElementById("admin-status-banner-inner");
+            const textEl = document.getElementById("admin-status-banner-text");
+            if (!banner || !inner || !textEl) return;
+            textEl.textContent = message;
+            inner.className = isError
+                ? "p-4 rounded-xl text-sm border flex items-center justify-between gap-4 bg-red-500/10 border-red-500/30 text-red-300"
+                : "p-4 rounded-xl text-sm border flex items-center justify-between gap-4 bg-green-500/10 border-green-500/30 text-green-300";
+            banner.classList.remove("hidden");
+        }
+
+        function clearAdminBanner() {
+            const banner = document.getElementById("admin-status-banner");
+            if (banner) banner.classList.add("hidden");
+        }
+
+        document.getElementById("admin-status-dismiss").addEventListener("click", clearAdminBanner);
+
+        function toKeywordDocId(word) {
+            const bytes = new TextEncoder().encode(word);
+            let binary = "";
+            for (const b of bytes) {
+                binary += String.fromCharCode(b);
+            }
+            const base64url = btoa(binary)
+                .replace(/\+/g, "-")
+                .replace(/\//g, "_")
+                .replace(/=+$/, "");
+            return `kw_${base64url}`;
+        }
+
+        function setKeywordStatus(message, isError = false) {
+            const statusEl = document.getElementById("keyword-status");
+            if (!statusEl) return;
+            statusEl.textContent = message;
+            statusEl.className = isError
+                ? "text-xs text-red-400 mt-2"
+                : "text-xs text-green-400 mt-2";
+            statusEl.classList.remove("hidden");
+        }
+
+        document.getElementById("logout-btn").addEventListener("click", logoutUser);
+
+        function switchTab(tabId) {
+            const tabIds = ["tab-engine", "tab-users", "tab-analysis", "tab-training", "tab-analytics", "tab-queue"];
+            for (const id of tabIds) {
+                const el = document.getElementById(id);
+                el.classList.add("hidden");
+                el.classList.remove("grid");
+            }
+            const target = document.getElementById(tabId);
+            target.classList.remove("hidden");
+            if (tabId === "tab-engine") target.classList.add("grid");
+
+            document.querySelectorAll(".tab-btn").forEach((btn) => {
+                const isActive = btn.dataset.tab === tabId;
+                btn.className = isActive
+                    ? "tab-btn active bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white px-6 py-3 rounded-full font-bold shadow-lg shadow-blue-500/30 transition text-sm"
+                    : "tab-btn bg-white/10 hover:bg-white/20 text-gray-300 px-6 py-3 rounded-full font-bold transition text-sm";
+            });
+        }
+
+        document.querySelectorAll(".tab-btn").forEach((btn) => {
+            btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+        });
+
+        async function loadKeywords() {
+            const container = document.getElementById("blocklist-container");
+            try {
+                const snap = await getDocs(collection(db, "spam_keywords"));
+                const items = [];
+                existingWords.clear();
+                snap.forEach((d) => {
+                    const rawWord = d.data().word;
+                    if (typeof rawWord === "string" && rawWord.trim()) {
+                        existingWords.add(rawWord.trim().toLowerCase());
+                    }
+                    items.push({ id: d.id, word: rawWord });
+                });
+                items.sort((a, b) => (a.word || "").localeCompare(b.word || ""));
+
+                document.getElementById("stat-keywords").textContent = String(items.length);
+                if (items.length === 0) {
+                    container.innerHTML = `<span class="text-gray-500 text-sm italic">No keywords stored in Firestore yet. Add keywords or click "Seed Default Keywords &amp; ML Samples".</span>`;
+                    return;
+                }
+
+                container.innerHTML = items.map((item) => `
+                    <div class="group flex items-center gap-2 bg-white/5 border border-white/10 hover:border-red-500/50 px-3 py-1.5 rounded-lg transition relative pr-8">
+                        <span class="text-sm text-gray-300">${escapeHtml(item.word)}</span>
+                        <button type="button" data-del-id="${escapeHtml(item.id)}"
+                            class="del-word-btn absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 hover:text-red-400 font-bold opacity-0 group-hover:opacity-100 transition text-xs flex items-center justify-center w-6 h-6"
+                            title="Delete Keyword">✕</button>
+                    </div>
+                `).join("");
+
+                container.querySelectorAll(".del-word-btn").forEach((btn) => {
+                    btn.addEventListener("click", async () => {
+                        btn.disabled = true;
+                        try {
+                            await deleteDoc(doc(db, "spam_keywords", btn.dataset.delId));
+                            await loadKeywords();
+                        } catch (err) {
+                            console.error("Failed to delete keyword:", err);
+                            showAdminBanner("Failed to delete keyword: " + (err?.message || "Unknown error"), true);
+                            btn.disabled = false;
+                        }
+                    });
+                });
+            } catch (err) {
+                console.error("Failed to load keywords:", err);
+                container.innerHTML = `<span class="text-red-400 text-sm">Failed to load blocklist. Please refresh and try again.</span>`;
+                showAdminBanner("Failed to load keywords: " + (err?.message || "Unknown error"), true);
+            }
+        }
+
+        async function loadUsers() {
+            const tbody = document.getElementById("users-tbody");
+            try {
+                const snap = await getDocs(collection(db, "users"));
+                const users = [];
+                snap.forEach((d) => users.push({ id: d.id, ...d.data() }));
+                document.getElementById("stat-users").textContent = String(users.length);
+
+                if (users.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-gray-500 italic">No registered users yet.</td></tr>`;
+                    return;
+                }
+
+                tbody.innerHTML = users.map((u) => {
+                    const isAdmin = u.role === "admin";
+                    const badgeClass = isAdmin
+                        ? "bg-red-500/20 text-red-400 border border-red-500/30"
+                        : "bg-blue-500/20 text-blue-400 border border-blue-500/30";
+                    const nextRole = isAdmin ? "user" : "admin";
+                    const actionLabel = isAdmin ? "Demote to User" : "Promote to Admin";
+                    const isSelf = currentUser && u.id === currentUser.uid;
+                    return `
+                        <tr class="border-b border-white/5 hover:bg-white/5 transition">
+                            <td class="py-3 px-4 font-bold text-white">${escapeHtml(u.username || "")}</td>
+                            <td class="py-3 px-4">${escapeHtml(u.email || "")}</td>
+                            <td class="py-3 px-4">
+                                <span class="px-3 py-1 rounded-full text-xs font-bold uppercase ${badgeClass}">${escapeHtml(u.role || "user")}</span>
+                            </td>
+                            <td class="py-3 px-4 text-center">
+                                ${isSelf
+                                    ? `<span class="text-xs text-gray-500 italic">Current Admin</span>`
+                                    : `<button type="button" data-uid="${escapeHtml(u.id)}" data-next-role="${nextRole}"
+                                        class="role-toggle-btn text-xs bg-white/5 hover:bg-blue-600/20 border border-white/10 hover:border-blue-500/40 px-3 py-1.5 rounded-lg transition">${actionLabel}</button>`
+                                }
+                            </td>
+                        </tr>
+                    `;
+                }).join("");
+
+                tbody.querySelectorAll(".role-toggle-btn").forEach((btn) => {
+                    btn.addEventListener("click", async () => {
+                        btn.disabled = true;
+                        try {
+                            await updateDoc(doc(db, "users", btn.dataset.uid), { role: btn.dataset.nextRole });
+                            await loadUsers();
+                        } catch (err) {
+                            console.error("Failed to update user role:", err);
+                            showAdminBanner("Failed to update user role: " + (err?.message || "Unknown error"), true);
+                            btn.disabled = false;
+                        }
+                    });
+                });
+            } catch (err) {
+                console.error("Failed to load users:", err);
+                tbody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-red-400">Failed to load users. Please refresh and try again.</td></tr>`;
+                showAdminBanner("Failed to load users: " + (err?.message || "Unknown error"), true);
+            }
+        }
+
+        async function loadAnalytics() {
+            try {
+                const snap = await getDocs(collection(db, "audit_logs"));
+                let total = 0;
+                let spam = 0;
+                let safe = 0;
+                snap.forEach((d) => {
+                    total++;
+                    const res = d.data().result;
+                    if (res === "SPAM DETECTED" || res === "SUSPICIOUS") spam++;
+                    else if (res === "SAFE CONTENT") safe++;
+                });
+
+                document.getElementById("stat-total-scans").textContent = String(total);
+                document.getElementById("stat-spam-scans").textContent = String(spam);
+                document.getElementById("stat-safe-scans").textContent = String(safe);
+
+                const ctx = document.getElementById("scanChart").getContext("2d");
+                if (scanChart) scanChart.destroy();
+                scanChart = new Chart(ctx, {
+                    type: "doughnut",
+                    data: {
+                        labels: ["Spam / Suspicious", "Safe Content"],
+                        datasets: [{
+                            data: [spam, safe],
+                            backgroundColor: ["rgba(248, 113, 113, 0.8)", "rgba(74, 222, 128, 0.8)"],
+                            borderColor: ["rgba(248, 113, 113, 1)", "rgba(74, 222, 128, 1)"],
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { labels: { color: "#9ca3af" } }
+                        }
+                    }
+                });
+            } catch (err) {
+                console.error("Failed to load analytics:", err);
+                showAdminBanner("Failed to load analytics: " + (err?.message || "Unknown error"), true);
+            }
+        }
+
+        async function loadReviewQueue() {
+            const tbody = document.getElementById("queue-tbody");
+            try {
+                const q = query(collection(db, "reported_messages"), where("status", "==", "pending"));
+                const snap = await getDocs(q);
+                const reports = [];
+                reportsById.clear();
+                snap.forEach((d) => {
+                    const record = { id: d.id, ...d.data() };
+                    reports.push(record);
+                    reportsById.set(d.id, record);
+                });
+
+                if (reports.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="4" class="text-center py-8 text-gray-500 italic">No pending reports to review.</td></tr>`;
+                    return;
+                }
+
+                tbody.innerHTML = reports.map((r) => {
+                    const isSpam = r.reported_as === "spam";
+                    const badgeColor = isSpam
+                        ? "bg-red-900/50 text-red-400 border-red-500/50"
+                        : "bg-green-900/50 text-green-400 border-green-500/50";
+                    return `
+                        <tr class="border-b border-white/5 hover:bg-white/5 transition">
+                            <td class="py-4 px-6 text-gray-400 font-mono text-xs">#${escapeHtml(r.id.slice(0, 6))}</td>
+                            <td class="py-4 px-6 font-mono text-sm text-gray-300 break-all">${escapeHtml(r.text_content || "")}</td>
+                            <td class="py-4 px-6"><span class="px-3 py-1 text-xs font-bold uppercase rounded-full border ${badgeColor}">${escapeHtml(r.reported_as)}</span></td>
+                            <td class="py-4 px-6">
+                                <div class="flex gap-2 justify-center">
+                                    <button type="button" data-id="${escapeHtml(r.id)}"
+                                        class="approve-report-btn bg-green-600/20 hover:bg-green-600 text-green-400 hover:text-white border border-green-500/50 px-4 py-2 rounded-lg text-xs font-bold transition">
+                                        Approve
+                                    </button>
+                                    <button type="button" data-id="${escapeHtml(r.id)}"
+                                        class="reject-report-btn bg-red-600/20 hover:bg-red-600 text-red-400 hover:text-white border border-red-500/50 px-4 py-2 rounded-lg text-xs font-bold transition">
+                                        Reject
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }).join("");
+
+                tbody.querySelectorAll(".approve-report-btn").forEach((btn) => {
+                    btn.addEventListener("click", async () => {
+                        const reportId = btn.dataset.id;
+                        const report = reportsById.get(reportId);
+                        const textContent = typeof report?.text_content === "string" ? report.text_content.trim() : "";
+                        if (!report || textContent.length < 1 || textContent.length > 10000) {
+                            showAdminBanner("Cannot approve report: text content is missing or exceeds 10,000 characters.", true);
+                            return;
+                        }
+
+                        const rowButtons = btn.closest("div")?.querySelectorAll("button") || [btn];
+                        rowButtons.forEach((b) => { b.disabled = true; });
+                        try {
+                            const batch = writeBatch(db);
+                            const trainingRef = doc(collection(db, "ml_training_data"));
+                            batch.set(trainingRef, {
+                                text_content: textContent,
+                                category: report.reported_as === "spam" ? "spam" : "ham",
+                                createdAt: serverTimestamp(),
+                                createdBy: currentUser.uid
+                            });
+                            batch.update(doc(db, "reported_messages", reportId), {
+                                status: "approved",
+                                reviewedAt: serverTimestamp(),
+                                reviewedBy: currentUser.uid
+                            });
+                            await batch.commit();
+                            await loadReviewQueue();
+                            showAdminBanner("Report approved and added to ML training dataset.", false);
+                        } catch (err) {
+                            console.error("Failed to approve report:", err);
+                            showAdminBanner("Failed to approve report: " + (err?.message || "Unknown error"), true);
+                            rowButtons.forEach((b) => { b.disabled = false; });
+                        }
+                    });
+                });
+
+                tbody.querySelectorAll(".reject-report-btn").forEach((btn) => {
+                    btn.addEventListener("click", async () => {
+                        const reportId = btn.dataset.id;
+                        const rowButtons = btn.closest("div")?.querySelectorAll("button") || [btn];
+                        rowButtons.forEach((b) => { b.disabled = true; });
+                        try {
+                            await updateDoc(doc(db, "reported_messages", reportId), {
+                                status: "rejected",
+                                reviewedAt: serverTimestamp(),
+                                reviewedBy: currentUser.uid
+                            });
+                            await loadReviewQueue();
+                            showAdminBanner("Report rejected.", false);
+                        } catch (err) {
+                            console.error("Failed to reject report:", err);
+                            showAdminBanner("Failed to reject report: " + (err?.message || "Unknown error"), true);
+                            rowButtons.forEach((b) => { b.disabled = false; });
+                        }
+                    });
+                });
+            } catch (err) {
+                console.error("Failed to load review queue:", err);
+                reportsById.clear();
+                tbody.innerHTML = `<tr><td colspan="4" class="text-center py-8 text-red-400">Failed to load review queue. Please refresh and try again.</td></tr>`;
+                showAdminBanner("Failed to load review queue: " + (err?.message || "Unknown error"), true);
+            }
+        }
+
+        document.getElementById("add-keyword-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const input = document.getElementById("new-word-input");
+            const submitBtn = e.currentTarget.querySelector('button[type="submit"]');
+            const word = input.value.trim().toLowerCase();
+
+            if (word.length < 1 || word.length > 255) {
+                setKeywordStatus("Keyword must be between 1 and 255 characters.", true);
+                return;
+            }
+
+            if (existingWords.has(word)) {
+                setKeywordStatus(`Keyword "${word}" is already in the blocklist.`, true);
+                return;
+            }
+
+            const docId = toKeywordDocId(word);
+            if (submitBtn) submitBtn.disabled = true;
+            try {
+                await setDoc(doc(db, "spam_keywords", docId), {
+                    word,
+                    createdAt: serverTimestamp(),
+                    createdBy: currentUser.uid
+                });
+                input.value = "";
+                await loadKeywords();
+                setKeywordStatus(`Added "${word}" to blocklist.`, false);
+            } catch (err) {
+                console.error("Failed to add keyword:", err);
+                setKeywordStatus("Failed to add keyword: " + (err?.message || "Unknown error"), true);
+            } finally {
+                if (submitBtn) submitBtn.disabled = false;
+            }
+        });
+
+        document.getElementById("seed-defaults-btn").addEventListener("click", async (e) => {
+            const btn = e.currentTarget;
+            const statusEl = document.getElementById("seed-status");
+            btn.disabled = true;
+            statusEl.className = "text-xs text-blue-300 mt-2 text-center";
+            statusEl.textContent = "Seeding...";
+            statusEl.classList.remove("hidden");
+
+            try {
+                const existingKeywordsSnap = await getDocs(collection(db, "spam_keywords"));
+                const existingKeywordIds = new Set();
+                const existingKeywordWords = new Set();
+                existingKeywordsSnap.forEach((docSnap) => {
+                    existingKeywordIds.add(docSnap.id);
+                    const rawWord = docSnap.data().word;
+                    if (typeof rawWord === "string" && rawWord.trim()) {
+                        existingKeywordWords.add(rawWord.trim().toLowerCase());
+                    }
+                });
+
+                for (const word of DEFAULT_KEYWORDS) {
+                    const normalizedWord = String(word).trim().toLowerCase();
+                    const docId = toKeywordDocId(normalizedWord);
+                    if (!existingKeywordIds.has(docId) && !existingKeywordWords.has(normalizedWord)) {
+                        await setDoc(doc(db, "spam_keywords", docId), {
+                            word: normalizedWord,
+                            createdAt: serverTimestamp(),
+                            createdBy: currentUser.uid
+                        });
+                        existingKeywordIds.add(docId);
+                        existingKeywordWords.add(normalizedWord);
+                    }
+                }
+
+                const existingML = await getDocs(collection(db, "ml_training_data"));
+                if (existingML.empty) {
+                    for (const sample of DEFAULT_TRAINING_DATA) {
+                        await addDoc(collection(db, "ml_training_data"), {
+                            text_content: sample.text_content,
+                            category: sample.category,
+                            createdAt: serverTimestamp(),
+                            createdBy: currentUser.uid
+                        });
+                    }
+                }
+
+                await loadKeywords();
+                await loadAndTrainModel(true);
+                statusEl.className = "text-xs text-green-400 mt-2 text-center";
+                statusEl.textContent = "Default keywords and ML training data seeded!";
+            } catch (err) {
+                console.error("Failed to seed defaults:", err);
+                statusEl.className = "text-xs text-red-400 mt-2 text-center";
+                statusEl.textContent = "Seeding failed: " + (err?.message || "Unknown error");
+            } finally {
+                btn.disabled = false;
+            }
+        });
+
+        document.getElementById("add-training-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const contentEl = document.getElementById("training-content");
+            const catEl = document.getElementById("training-category");
+            const msgEl = document.getElementById("training-add-msg");
+            const submitBtn = e.currentTarget.querySelector('button[type="submit"]');
+            const content = contentEl.value.trim();
+
+            if (content.length < 1 || content.length > 10000) {
+                msgEl.className = "text-red-400 text-sm mt-3 font-bold";
+                msgEl.textContent = "Training content must be between 1 and 10,000 characters.";
+                msgEl.classList.remove("hidden");
+                return;
+            }
+
+            if (submitBtn) submitBtn.disabled = true;
+            try {
+                await addDoc(collection(db, "ml_training_data"), {
+                    text_content: content,
+                    category: catEl.value === "spam" ? "spam" : "ham",
+                    createdAt: serverTimestamp(),
+                    createdBy: currentUser.uid
+                });
+
+                contentEl.value = "";
+                msgEl.className = "text-green-400 text-sm mt-3 font-bold";
+                msgEl.textContent = "Added to Firestore ml_training_data!";
+                msgEl.classList.remove("hidden");
+            } catch (err) {
+                console.error("Failed to add training data:", err);
+                msgEl.className = "text-red-400 text-sm mt-3 font-bold";
+                msgEl.textContent = "Failed to add training data: " + (err?.message || "Unknown error");
+                msgEl.classList.remove("hidden");
+                showAdminBanner("Failed to add training data: " + (err?.message || "Unknown error"), true);
+            } finally {
+                if (submitBtn) submitBtn.disabled = false;
+            }
+        });
+
+        document.getElementById("retrain-btn").addEventListener("click", async (e) => {
+            const btn = e.currentTarget;
+            const statusEl = document.getElementById("retrain-status");
+            btn.disabled = true;
+            statusEl.className = "text-blue-300 text-sm mt-4 font-bold";
+            statusEl.textContent = "Retraining...";
+            statusEl.classList.remove("hidden");
+
+            try {
+                const count = await loadAndTrainModel(true);
+                statusEl.className = "text-green-400 text-sm mt-4 font-bold";
+                statusEl.textContent = `Model successfully retrained on ${count} samples!`;
+            } catch (err) {
+                console.error("Failed to retrain model:", err);
+                statusEl.className = "text-red-400 text-sm mt-4 font-bold";
+                statusEl.textContent = "Retraining failed: " + (err?.message || "Unknown error");
+                showAdminBanner("Failed to retrain model: " + (err?.message || "Unknown error"), true);
+            } finally {
+                btn.disabled = false;
+            }
+        });
+
+        const adminScanWorkspace = document.getElementById("admin-scan-workspace");
+        const adminScanResult = document.getElementById("admin-scan-result");
+        const adminScanTextarea = document.getElementById("admin-scan-content");
+        const adminScanError = document.getElementById("admin-scan-error");
+
+        document.getElementById("admin-scan-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const submitBtn = e.currentTarget.querySelector('button[type="submit"]');
+            const content = adminScanTextarea.value.trim();
+            adminScanError.classList.add("hidden");
+
+            if (content.length < 1 || content.length > 10000) {
+                adminScanError.textContent = "Message text must be between 1 and 10,000 characters.";
+                adminScanError.classList.remove("hidden");
+                return;
+            }
+
+            if (submitBtn) submitBtn.disabled = true;
+            showPageLoader("Analyzing Intelligence...");
+            try {
+                const scanData = await runSpamScan(content, currentUser);
+                adminScanWorkspace.classList.add("hidden");
+                adminScanResult.classList.remove("hidden");
+                renderScanResult(adminScanResult, scanData, content, currentUser, () => {
+                    adminScanResult.classList.add("hidden");
+                    adminScanWorkspace.classList.remove("hidden");
+                    adminScanTextarea.value = "";
+                    adminScanTextarea.focus();
+                });
+                await loadAnalytics();
+            } catch (err) {
+                console.error("Admin scan failed:", err);
+                adminScanError.textContent = "Scan failed: " + (err?.message || "Unknown error");
+                adminScanError.classList.remove("hidden");
+                showAdminBanner("Scan failed: " + (err?.message || "Unknown error"), true);
+            } finally {
+                if (submitBtn) submitBtn.disabled = false;
+                hidePageLoader(200);
+            }
+        });
+
+        (async () => {
+            try {
+                const { user, profile } = await requireAuth({ requiredRole: "admin" });
+                currentUser = user;
+                document.getElementById("admin-badge").textContent = `ADMIN: ${profile.username || user.email}`;
+
+                await Promise.all([
+                    loadKeywords(),
+                    loadUsers(),
+                    loadAnalytics(),
+                    loadReviewQueue(),
+                    loadAndTrainModel()
+                ]);
+
+                const tabParam = new URLSearchParams(window.location.search).get("tab");
+                if (tabParam && document.getElementById(tabParam)) {
+                    switchTab(tabParam);
+                }
+            } catch (err) {
+                console.error("Admin dashboard initialization failed:", err);
+                showAdminBanner("Failed to load one or more admin panels. Check your connection or permissions and refresh.", true);
+            } finally {
+                hidePageLoader(250);
+            }
+        })();
+    </script>
+</body>
+
+</html>

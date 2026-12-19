@@ -1,14 +1,15 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Contact Us |Spam Detection System</title>
+    <title>Contact Us | Spam Detection System</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="css/style.css">
 </head>
-<body class="hero-bg">
 
+<body class="hero-bg">
     <div id="page-loader">
         <div class="spinner"></div>
         <div class="loader-text">Loading Contact Center...</div>
@@ -17,10 +18,10 @@
     <main class="content-wrapper">
         <div class="glass-card max-w-lg p-10 text-center">
             <div class="text-5xl mb-6">📬</div>
-            
+
             <h1 class="text-3xl font-bold text-blue-400 mb-2">Get in Touch</h1>
-            <p class="text-gray-400 mb-8 text-sm">Have questions about our trilingual detection engine? We're here to help.</p>
-            
+            <p class="text-gray-400 mb-8 text-sm">Have questions about our ML-powered trilingual detection engine? We're here to help.</p>
+
             <div class="space-y-4 text-left bg-black/30 p-6 rounded-2xl border border-white/10 mb-8">
                 <div class="flex items-center gap-3">
                     <span class="text-blue-400">📧</span>
@@ -32,8 +33,8 @@
                 </div>
             </div>
 
-            <a href="mailto:support@safeinbox.com?subject=SafeInbox%20Support%20Request&body=Hello%20Team,%0D%0A%0D%0AI%20have%20a%20query%20regarding..." 
-               class="btn-blue w-full flex items-center justify-center gap-3 py-4 shadow-lg shadow-blue-500/20">
+            <a href="mailto:support@safeinbox.com?subject=SafeInbox%20Support%20Request&body=Hello%20Team,%0D%0A%0D%0AI%20have%20a%20query%20regarding..."
+                class="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white font-bold rounded-xl w-full flex items-center justify-center gap-3 py-4 shadow-lg shadow-blue-500/30 transition">
                 <span>Send Direct Email</span>
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
@@ -50,19 +51,19 @@
             </div>
         </div>
     </main>
-    
+
     <footer class="w-full py-10 border-t border-white/5 bg-black/20 text-center">
-            <p class="text-gray-500 text-sm">&copy; 2026 Spam Detection System</p>
-        </div>
+        <p class="text-gray-500 text-sm">&copy; 2026 Spam Detection System | Rudra Kakde</p>
     </footer>
+
     <script>
-        window.addEventListener("load", function() {
+        window.addEventListener("load", function () {
             const loader = document.getElementById("page-loader");
             setTimeout(() => {
                 loader.classList.add("loader-hidden");
-            }, 500);
+            }, 300);
         });
     </script>
-
 </body>
+
 </html>
