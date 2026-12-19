@@ -36,7 +36,11 @@ A cloud-native, web-based **Spam Detection System** designed to analyze message 
    ```bash
    firebase deploy --only firestore,auth,hosting
    ```
-4. Bootstrap your initial admin user:
+4. **GitHub Auto-Deploy (CI/CD):**
+   - `.github/workflows/firebase-hosting-merge.yml` automatically deploys `public/` to `https://safeinbox-spam-2026.web.app` on every push to `main`.
+   - `.github/workflows/firebase-hosting-pull-request.yml` creates a temporary preview URL on pull requests.
+   - Add `FIREBASE_SERVICE_ACCOUNT_SAFEINBOX_SPAM_2026` under **GitHub Repository Settings → Secrets and variables → Actions**.
+5. Bootstrap your initial admin user:
    - Register via `/register.html`.
    - In Firebase Console → Cloud Firestore → `users/{uid}`, update `role` from `"user"` to `"admin"`.
    - Sign in at `/login.html` as **System Administrator** and click **Seed Default Keywords & ML Samples** in the Detection Engine tab.
